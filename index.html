@@ -1979,7 +1979,7 @@
     const [showModes, setShowModes] = React.useState(false);
     const [showForm,  setShowForm]  = React.useState(false);
     const [saving,    setSaving]    = React.useState(false);
-    const [form, setForm] = React.useState({ nom:'', date: now.toISOString().slice(0,10), montant:'', paiement:'Cb Sumup', catId:'', provId:'' });
+    const [form, setForm] = React.useState({ nom:'', date: now.toISOString().slice(0,10), montant:'', paiement:'Cb Indy', catId:'', provId:'' });
     const [editEntry, setEditEntry] = React.useState(null);
     const [editForm,  setEditForm]  = React.useState({});
     const [deleting,  setDeleting]  = React.useState(false);
@@ -2058,7 +2058,7 @@
         const r = await fetch(PROXY_URL + '/finances/entries', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify(body) });
         if (!r.ok) throw new Error('HTTP ' + r.status);
         setShowForm(false);
-        setForm({ nom:'', date: new Date().toISOString().slice(0,10), montant:'', paiement:'Cb Sumup', catId:'', provId:'' });
+        setForm({ nom:'', date: new Date().toISOString().slice(0,10), montant:'', paiement:'Cb Indy', catId:'', provId:'' });
         await loadRef.current();
       } catch(e) { alert('Erreur : ' + e.message); }
       finally { setSaving(false); }
@@ -2067,7 +2067,7 @@
     const openEdit = (e) => {
       editOpenedAt.current = Date.now();
       setEditEntry(e);
-      setEditForm({ nom: e.nom, date: e.date, montant: String(e.montant||''), paiement: e.paiement||'Cb Sumup', catId: e.catIds?.[0]||'', provId: e.provIds?.[0]||'' });
+      setEditForm({ nom: e.nom, date: e.date, montant: String(e.montant||''), paiement: e.paiement||'Cb Indy', catId: e.catIds?.[0]||'', provId: e.provIds?.[0]||'' });
     };
 
     const updateEntry = async () => {
