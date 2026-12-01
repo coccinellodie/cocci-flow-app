@@ -713,6 +713,12 @@
               {task.energy && <span style={{marginRight:5}}>{(ENERGY_LEVELS.find(e=>e.id===task.energy)||{}).icon}</span>}
               {task.title}
             </div>
+            {task.firstStep && !task.done && (
+              <div style={{fontSize:12,color:'var(--green-dk)',marginTop:4,display:'flex',alignItems:'flex-start',gap:5,opacity:0.85}}>
+                <span style={{flexShrink:0,fontWeight:700}}>▶</span>
+                <span style={{fontStyle:'italic'}}>{task.firstStep}</span>
+              </div>
+            )}
             <div className="task-meta">
               <span className="task-dur">⏱ {fmtDur(task.duration)}</span>
               <span className={`task-chip chip-${pKey}`}>{task.priority}</span>
@@ -1692,6 +1698,7 @@
     const [showSched,  setShowSched]  = useState(!!(initial?.scheduledDate || defaultDate));
     const [dueDate,    setDueDate]    = useState(initial?.dueDate || null);
     const [showDue,    setShowDue]    = useState(!!(initial?.dueDate));
+    const [firstStep,  setFirstStep]  = useState(initial?.firstStep || '');
     const maxSchedDate = (() => { const d=new Date(); d.setMonth(d.getMonth()+6); return localKey(d); })();
     const QUICK_DATES = [
       { key: todayKey(),  label: "Aujourd'hui" },
@@ -1730,7 +1737,7 @@
       if (!title.trim()) return;
       const taskId = isEdit ? initial.id : Date.now().toString(36)+Math.random().toString(36).slice(2);
       const base = isEdit ? { ...initial } : { id: taskId, done: false, doneDate: null, createdAt: new Date().toISOString(), scheduledDate: showSched ? (schedDate || defaultDate || null) : null };
-      onSave({ ...base, title: title.trim(), priority, slot, duration, categories, notes: notes.trim(), energy: energy || null, scheduledDate: showSched ? (schedDate || defaultDate || null) : (isEdit ? initial.scheduledDate : null), dueDate: showDue ? (dueDate || null) : null }, etapes);
+      onSave({ ...base, title: title.trim(), priority, slot, duration, categories, notes: notes.trim(), energy: energy || null, scheduledDate: showSched ? (schedDate || defaultDate || null) : (isEdit ? initial.scheduledDate : null), dueDate: showDue ? (dueDate || null) : null, firstStep: firstStep.trim() || null }, etapes);
       onClose();
     };
 
@@ -1744,6 +1751,13 @@
             <div className="title-row">
               <input className="form-input" placeholder="Qu'est-ce à faire ?" value={title} onChange={e=>setTitle(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleSave()} autoFocus={!initial}/>
             </div>
+          </div>
+          <div className="form-group">
+            <label className="form-label" style={{display:'flex',alignItems:'center',gap:6}}>
+              <span>▶ Premier pas</span>
+              <span style={{fontWeight:400,fontSize:10,textTransform:'none',letterSpacing:0,color:'var(--muted)',opacity:0.7}}>— première action concrète pour démarrer</span>
+            </label>
+            <input className="form-input" placeholder="ex. Ouvrir le document, appeler Marie…" value={firstStep} onChange={e=>setFirstStep(e.target.value)} style={{fontSize:13}}/>
           </div>
           <div className="form-group">
             <label className="form-label">Priorité</label>
@@ -1984,6 +1998,7 @@
     const [editForm,  setEditForm]  = React.useState({});
     const [deleting,  setDeleting]  = React.useState(false);
     const editOpenedAt = React.useRef(0);
+    const showFormOpenedAt = React.useRef(0);
     const [dynCats,     setDynCats]     = React.useState([]);  // {id, name} depuis Notion
     const [dynProvs,    setDynProvs]    = React.useState([]);  // {id, name} depuis Notion
     const [search,      setSearch]      = React.useState('');
@@ -2115,7 +2130,7 @@
             <div style={{display:'flex', gap:6, alignItems:'center', paddingBottom:4}}>
               {loading && <span style={{fontSize:11,color:'var(--text-dim)'}}>…</span>}
               <button onClick={()=>load()} style={{background:'none',border:'1px solid var(--border)',borderRadius:7,padding:'7px 12px',fontSize:16,color:'var(--text-dim)',cursor:'pointer',WebkitTapHighlightColor:'rgba(0,0,0,0.05)',minWidth:40,minHeight:40}}>↻</button>
-              <button onClick={()=>setShowForm(true)} style={{background:'var(--green-dk)',border:'none',borderRadius:8,padding:'8px 14px',fontSize:13,fontWeight:600,color:'white',cursor:'pointer',fontFamily:"'Cormorant Garamond',serif",letterSpacing:'0.02em'}}>+ Ajouter</button>
+              <button onClick={()=>{ showFormOpenedAt.current=Date.now(); setShowForm(true); }} style={{background:'var(--green-dk)',border:'none',borderRadius:8,padding:'8px 14px',fontSize:13,fontWeight:600,color:'white',cursor:'pointer',fontFamily:"'Cormorant Garamond',serif",letterSpacing:'0.02em'}}>+ Ajouter</button>
             </div>
           </div>
         </div>
@@ -2582,8 +2597,8 @@
         )}
 
         {showForm && (
-          <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',display:'flex',alignItems:'flex-end',justifyContent:'center',zIndex:200}} onClick={e=>{if(e.target===e.currentTarget)setShowForm(false);}}>
-            <div style={{background:'var(--bg)',borderRadius:'16px 16px 0 0',padding:'20px 16px',width:'100%',maxWidth:480,maxHeight:'90vh',overflowY:'auto'}}>
+          <div style={{position:'fixed',inset:0,background:'rgba(0,0,0,0.4)',display:'flex',alignItems:'flex-end',justifyContent:'center',zIndex:200}} onClick={e=>{if(e.target===e.currentTarget && Date.now()-showFormOpenedAt.current>350)setShowForm(false);}}>
+            <div style={{background:'var(--bg)',borderRadius:'16px 16px 0 0',padding:'20px 16px',width:'100%',maxWidth:480,maxHeight:'90vh',overflowY:'auto'}} onClick={e=>e.stopPropagation()}>
               <h3 style={{margin:'0 0 16px',fontFamily:"'Cormorant Garamond', serif",fontSize:22,fontWeight:400,color:'var(--green-dk)'}}>Nouvelle entrée</h3>
               {[
                 { label:'Nom / Client', key:'nom', type:'text', placeholder:'ex. Marie Dupont' },
@@ -2734,6 +2749,7 @@
           const localOnlyFields = local ? {
             energy: nt.energy || local.energy || null,
             dueDate: local.dueDate || null,
+            firstStep: local.firstStep || null,
             scheduledDate: local.scheduledDate,   // planification gérée localement
             slot: local.slot || nt.slot,
           } : {};
